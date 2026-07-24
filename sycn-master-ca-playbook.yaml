@@ -1,0 +1,46 @@
+- name: 获取 K8s 版本并拉取远程目录
+  hosts: first_master
+  gather_facts: no
+  tasks:
+
+    - set_fact:
+        kube_major: "{{ kubeVersion.split('.')[0] | int }}"
+        kube_minor: "{{ kubeVersion.split('.')[1] | int }}"
+    - set_fact:
+        kube_version_num: "{{ kube_major * 100 + kube_minor }}"
+    - name: 检查/etc/kubernetes/ssl远程目录是否存在
+      stat:
+        path: /etc/kubernetes/ssl
+      register: dir_status
+
+    - name: 同步远程目录到本地（条件：目录存在 且 kubeVersion > 1.20）
+      fetch:
+        src: "{{ item }}"
+        dest: "{{ tempCertDir }}/"
+        flat: yes
+      loop:
+        - /etc/kubernetes/ssl/ca.crt
+        - /etc/kubernetes/ssl/ca.key
+      when:
+        - dir_status.stat.isdir is defined
+        - dir_status.stat.isdir
+        - kubeVersion is defined
+        - kube_version_num | int > 120
+    - name: 检查/etc/daocloud/dce/certs远程目录是否存在
+      stat:
+        path: /etc/daocloud/dce/certs
+      register: dir_status
+
+    - name: 同步远程目录到本地（条件：目录存在 且 kubeVersion < 1.20）
+      fetch:
+        src: "{{ item }}"
+        dest: "{{ tempCertDir }}/"
+        flat: yes
+      loop:
+        - /etc/daocloud/dce/certs/ca.crt
+        - /etc/daocloud/dce/certs/ca.key
+      when:
+        - dir_status.stat.isdir is defined
+        - dir_status.stat.isdir
+        - kubeVersion is defined
+        - kube_version_num | int < 120

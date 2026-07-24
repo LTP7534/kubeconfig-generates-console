@@ -1,0 +1,87 @@
+{{template "header" .}}
+<h2>历史记录</h2>
+<table class="history-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>申请人</th>
+      <th>用途</th>
+      <th>集群</th>
+      <th>类型</th>
+      <th>创建时间</th>
+      <th>结束时间</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{range .Records}}
+    <tr id="row-{{.ID}}">
+      <td><a href="/history/view?id={{.ID}}" class="id-link">{{.ID}}</a></td>
+      <td>{{.Applicant}}</td>
+      <td>{{.Purpose}}</td>
+      <td>{{.Cluster}}</td>
+      <td>{{.Type}}</td>
+      <td class="ctime-cell">{{.CreateTime}}</td>
+      <td class="etime-cell">{{endDisplay .EndTime}}</td>
+      <td class="actions-cell">
+        {{if $.HasRenew}}<button class="btn ghost mini" onclick="renewRecord('{{.ID}}')" title="执行 renew 脚本刷新 kubeconfig">更新</button>{{end}}
+        <button class="btn ghost mini" onclick="deleteRecord('{{.ID}}')" title="删除该记录及对应文件">删除</button>
+      </td>
+    </tr>
+    {{else}}
+    <tr><td colspan="8" class="empty">暂无记录</td></tr>
+    {{end}}
+  </tbody>
+</table>
+
+<script>
+function deleteRecord(id) {
+  if (!confirm('确定删除该记录及对应的 kubeconfig 文件？此操作不可撤销。')) return;
+  var row = document.getElementById('row-' + id);
+  fetch('/history/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'id=' + encodeURIComponent(id)
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      row.remove();
+      var tbody = document.querySelector('.history-table tbody');
+      if (tbody.querySelectorAll('tr').length === 0) {
+        var empty = document.createElement('tr');
+        empty.innerHTML = '<td colspan="8" class="empty">暂无记录</td>';
+        tbody.appendChild(empty);
+      }
+    } else {
+      alert('删除失败: ' + (data.error || '未知错误'));
+    }
+  })
+  .catch(function (err) { alert('请求失败: ' + err); });
+}
+
+function renewRecord(id) {
+  if (!confirm('确定更新该记录？将执行 renew 脚本刷新 kubeconfig。')) return;
+  var row = document.getElementById('row-' + id);
+  fetch('/history/renew', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'id=' + encodeURIComponent(id)
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.ok) {
+      // 更新表格中的创建时间和结束时间
+      var ctimeCell = row.querySelector('.ctime-cell');
+      var etimeCell = row.querySelector('.etime-cell');
+      if (ctimeCell) ctimeCell.textContent = data.ctime;
+      if (etimeCell) etimeCell.textContent = data.end || '∞';
+      alert('更新成功！');
+    } else {
+      alert('更新失败: ' + (data.error || '未知错误'));
+    }
+  })
+  .catch(function (err) { alert('请求失败: ' + err); });
+}
+</script>
+{{template "footer"}}

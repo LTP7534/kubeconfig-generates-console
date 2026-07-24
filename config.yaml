@@ -1,0 +1,86 @@
+# 控制台配置示例
+# 集群与脚本是同级配置，脚本适配所有集群，生成时用户自行选择脚本。
+clusters:
+  - name: AI平台dce5-dev集群
+    cluster_id: ai-dev1
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ai-dev1.kubeconfig
+  - name: AI平台dce5-sit集群
+    cluster_id: ai-sit1
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ai-sit1.kubeconfig
+  - name: AI平台dce5-sit2集群
+    cluster_id: ai-sit2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ai-sit2.kubeconfig
+  - name: AI平台dce5-uat集群
+    cluster_id: ai-uat1
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ai-uat1.kubeconfig
+  - name: AI平台dce5-信创uat集群
+    cluster_id: ai-xc-dev2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ai-xc-dev2.kubeconfig
+  - name: DEV集群二区
+    cluster_id: common-dev
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/common-dev.kubeconfig
+  - name: Dce5自测集群
+    cluster_id: dce5-zi-ce
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/dce5-zi-ce.kubeconfig
+  - name: Flink-dev集群1
+    cluster_id: flink-dev1
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/flink-dev1.kubeconfig
+  - name: Flink-dev集群2
+    cluster_id: flink-dev2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/flink-dev2.kubeconfig
+  - name: flink信创DEV集群
+    cluster_id: flink-xc-dev
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/flink-xc-dev.kubeconfig
+  - name: SIT集群二区
+    cluster_id: sit2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/sit2.kubeconfig
+  - name: 信创X86-Arm-5-DEV集群
+    cluster_id: xc-x86-dev
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/xc-x86-dev.kubeconfig
+  - name: 信创X86-Arm-5-SIT集群
+    cluster_id: xc-x86-sit
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/xc-x86-sit.kubeconfig
+  - name: 运维开发自测集群
+    cluster_id: ywkf-zi-ce
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/ywkf-zi-ce.kubeconfig
+  - name: DCE5自测DEV集群
+    cluster_id: zi-ce-dev
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zi-ce-dev.kubeconfig
+  - name: DCE5自测SIT集群
+    cluster_id: zi-ce-sit
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zi-ce-sit.kubeconfig
+  - name: 中间件uat计算集群二区
+    cluster_id: zjjjsuatjs2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zjjjsuatjs2.kubeconfig
+  - name: 中间件sit计算集群1
+    cluster_id: zjj-sit-js1
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zjj-sit-js1.kubeconfig
+  - name: 中间件sit计算集群2
+    cluster_id: zjj-sit-js2
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zjj-sit-js2.kubeconfig
+  - name: 中间件sit计算集群3
+    cluster_id: zjj-sit-js3
+    kubeconfig: /root/.kube/kubeconfig-dce5-base/zjj-sit-js3.kubeconfig
+
+users:
+  - name: admin
+    password: changeme
+
+scripts:
+  - name: default
+    path: ./scripts/gen-kubeconfig.sh
+    vars:
+      - name: EXTRA_VAR
+        value: hello
+renew:
+  path: ./scripts/renew-kubeconfig.sh
+  vars:
+    - name: RENEW_FLAG
+      value: "1"
+
+# delete 可选，删除记录时会执行此清理脚本（在删除文件之前）
+delete:
+  path: ./scripts/cleanup.sh
+  vars:
+    - name: CLEANUP_FLAG
+      value: "1"

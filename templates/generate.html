@@ -1,0 +1,181 @@
+{{template "header" .}}
+<h2>生成 kubeconfig</h2>
+
+<!-- 必须在表单渲染前定义，确保 onchange 时函数已可用 -->
+<script>
+var _kcfg={
+  syncNamespace:function(){
+    var v=document.getElementById('level').value;
+    document.getElementById('nsWrap').classList.toggle('hidden',v!=='namespace');
+  },
+  syncCertSection:function(){
+    var v=document.getElementById('type').value;
+    var s=document.getElementById('certSection');
+    if(v==='cert'){s.classList.remove('hidden');}
+    else{s.classList.add('hidden');document.getElementById('sshMethod').value='';
+      document.getElementById('sshUserWrap').classList.add('hidden');
+      document.getElementById('keyAuthWrap').classList.add('hidden');
+      document.getElementById('passAuthWrap').classList.add('hidden');}
+  },
+  loadPrivateKeys:function(){
+    fetch('/api/privatekeys').then(function(r){return r.json();}).then(function(d){
+      var s=document.getElementById('privatekeySelect');
+      s.innerHTML='<option value="">请选择私钥</option>';
+      (d.keys||[]).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;s.appendChild(o);});
+    }).catch(function(){});
+  },
+  syncSSHMethod:function(){
+    var m=document.getElementById('sshMethod').value;
+    document.getElementById('sshUserWrap').classList.add('hidden');
+    document.getElementById('keyAuthWrap').classList.add('hidden');
+    document.getElementById('passAuthWrap').classList.add('hidden');
+    if(m==='key'){document.getElementById('sshUserWrap').classList.remove('hidden');document.getElementById('keyAuthWrap').classList.remove('hidden');_kcfg.loadPrivateKeys();}
+    else if(m==='password'){document.getElementById('sshUserWrap').classList.remove('hidden');document.getElementById('passAuthWrap').classList.remove('hidden');}
+  },
+  syncValidity:function(){
+    var u=document.querySelector('input[name="validMode"]:checked').value==='unlimited';
+    document.getElementById('validDays').disabled=u;
+    if(u)document.getElementById('validDays').value='';
+  },
+  toggleRoleTextarea:function(id){
+    var t=document.getElementById(id);if(!t)return;
+    t.classList.contains('hidden')?(t.classList.remove('hidden'),t.focus()):t.classList.add('hidden');
+  },
+  toggleServiceAccount:function(){
+    var w=document.getElementById('saWrap'),i=document.getElementById('serviceAccount');
+    if(w.classList.contains('hidden')){w.classList.remove('hidden');i.focus();}
+    else{w.classList.add('hidden');i.value='';document.getElementById('saHint').textContent='';}
+  },
+  validateSA:function(){
+    var i=document.getElementById('serviceAccount'),h=document.getElementById('saHint'),v=i.value;
+    h.className='field-hint';
+    if(v==='')h.textContent='';
+    else if(!/^[a-z][a-z0-9-]*$/.test(v)){h.textContent='格式：小写字母开头，仅允许小写字母、数字和 -';h.className='field-hint error';}
+    else h.textContent='';
+  }
+};
+</script>
+
+<form id="genForm" class="form-card" method="POST" action="/generate/create">
+  <label>集群
+    <select name="cluster" id="cluster" required>
+      <option value="">请选择集群</option>
+      {{range .Clusters}}
+      <option value="{{.Name}}" data-cluster-id="{{.ClusterID}}">{{.Name}} ({{.ClusterID}})</option>
+      {{end}}
+    </select>
+  </label>
+
+  <label>脚本
+    <select name="script" id="script" required>
+      <option value="">请选择脚本</option>
+      {{$def := .DefaultScript}}
+      {{range .Scripts}}
+      <option value="{{.Name}}"{{if eq .Name $def}} selected{{end}}>{{.Name}} ({{.Path}})</option>
+      {{end}}
+    </select>
+    <span id="scriptHint" class="field-hint{{if $def}} hidden{{end}}">未找到名为 "default" 的脚本，请手动选择</span>
+  </label>
+
+  <div class="row">
+    <label>kubeconfig 类型
+      <select name="type" id="type" onchange="_kcfg.syncCertSection()">
+        <option value="token" selected>token</option>
+        <option value="cert">证书</option>
+      </select>
+    </label>
+    <label>权限级别
+      <select name="level" id="level" onchange="_kcfg.syncNamespace()">
+        <option value="cluster">集群级别</option>
+        <option value="namespace">namespace 级别</option>
+      </select>
+    </label>
+  </div>
+
+  <label id="nsWrap" class="hidden">Namespace
+    <input type="text" name="namespace" id="namespace" placeholder="多个 namespace 以逗号隔开，如 ns1,ns2,ns3">
+  </label>
+
+  <!-- cert 类型专属区域 -->
+  <div id="certSection" class="hidden">
+    <div class="cert-warning">证书方式需要获取 master 节点集群根证书，因此需要远程登入</div>
+    <label>SSH 认证方式
+      <select name="sshMethod" id="sshMethod" onchange="_kcfg.syncSSHMethod()">
+        <option value="">请选择认证方式</option>
+        <option value="key">私钥</option>
+        <option value="password">账号密码</option>
+      </select>
+    </label>
+
+    <!-- SSH 用户名（两种认证方式共用） -->
+    <div id="sshUserWrap" class="hidden">
+      <input type="text" name="sshUser" id="sshUser" placeholder="SSH 账号" class="ssh-user-full">
+    </div>
+
+    <!-- 私钥模式 -->
+    <div id="keyAuthWrap" class="hidden">
+      <label>私钥文件
+        <div class="key-row">
+          <select name="privatekey" id="privatekeySelect">
+            <option value="">请先上传或选择私钥</option>
+          </select>
+          <label class="btn ghost upload-btn">
+            上传私钥
+            <input type="file" id="keyUpload" accept="*" class="hidden">
+          </label>
+        </div>
+      </label>
+      <span id="keyUploadMsg" class="result-msg"></span>
+    </div>
+
+    <!-- 账号密码模式 -->
+    <div id="passAuthWrap" class="hidden">
+      <input type="password" name="sshPass" id="sshPass" placeholder="SSH 密码">
+    </div>
+  </div>
+
+  <fieldset class="validity">
+    <legend>有效时间</legend>
+    <label class="inline"><input type="radio" name="validMode" value="custom" checked onchange="_kcfg.syncValidity()"> 自定义天数</label>
+    <input type="number" name="validDays" id="validDays" value="365" min="1" class="days-input">
+    <label class="inline"><input type="radio" name="validMode" value="unlimited" onchange="_kcfg.syncValidity()"> 无限期</label>
+  </fieldset>
+
+  <label>申请人
+    <input type="text" name="applicant" required placeholder="申请人姓名/账号">
+  </label>
+  <label>用途
+    <input type="text" name="purpose" required placeholder="申请用途">
+  </label>
+
+  <div class="custom-role">
+    <button type="button" id="clusterRoleToggle" class="btn ghost" onclick="_kcfg.toggleRoleTextarea('customClusterRole')">自定义集群级别权限</button>
+    <textarea name="customClusterRole" id="customClusterRole" class="hidden" rows="10"
+      placeholder="粘贴 ClusterRole 的 YAML 配置，例如：&#10;rules:&#10;- apiGroups:&#10;  - &quot;*&quot;&#10;  resources:&#10;  - configmaps&#10;  - endpoints&#10;  - services/status&#10;  verbs:&#10;  - get&#10;  - list&#10;  - watch&#10;&#10;留空表示不设置自定义集群级别权限"></textarea>
+  </div>
+
+  <div class="custom-role">
+    <button type="button" id="nsRoleToggle" class="btn ghost" onclick="_kcfg.toggleRoleTextarea('customNamespacedRole')">自定义 namespace 级别权限</button>
+    <textarea name="customNamespacedRole" id="customNamespacedRole" class="hidden" rows="10"
+      placeholder="粘贴 Role 的 YAML 配置，例如：&#10;rules:&#10;- apiGroups:&#10;  - &quot;*&quot;&#10;  resources:&#10;  - configmaps&#10;  - endpoints&#10;  - services/status&#10;  verbs:&#10;  - get&#10;  - list&#10;  - watch&#10;&#10;留空表示不设置自定义 namespace 级别权限"></textarea>
+  </div>
+
+  <div class="custom-role">
+    <button type="button" id="saToggle" class="btn ghost" onclick="_kcfg.toggleServiceAccount()">自定义 serviceAccount</button>
+    <div id="saWrap" class="hidden sa-wrap">
+      <input type="text" name="serviceAccount" id="serviceAccount"
+        placeholder="留空则自动生成 sa+随机ID 的名称"
+        pattern="[a-z][a-z0-9-]*" title="小写字母开头，仅允许小写字母、数字和 -"
+        oninput="validateSA()">
+      <span id="saHint" class="field-hint"></span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn primary">创建</button>
+    <span id="resultMsg" class="result-msg"></span>
+  </div>
+</form>
+
+<script src="/static/generate.js"></script>
+{{template "footer"}}

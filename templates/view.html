@@ -1,0 +1,63 @@
+{{template "header" .}}
+<h2>kubeconfig 详情</h2>
+<div class="detail-meta">
+  <div><span class="meta-label">ID：</span>{{.Record.ID}}</div>
+  <div><span class="meta-label">申请人：</span>{{.Record.Applicant}}</div>
+  <div><span class="meta-label">用途：</span>{{.Record.Purpose}}</div>
+  <div><span class="meta-label">集群：</span>{{.Record.Cluster}}</div>
+  <div><span class="meta-label">类型：</span>{{.Record.Type}}</div>
+  <div><span class="meta-label">权限级别：</span>{{.Record.Level}}{{if .Record.Namespace}} ({{.Record.Namespace}}){{end}}</div>
+  <div><span class="meta-label">有效天数：</span>{{if .Record.ValidDays}}{{.Record.ValidDays}} 天{{else}}无限期{{end}}</div>
+  <div><span class="meta-label">创建时间：</span>{{.Record.CreateTime}}</div>
+  <div><span class="meta-label">结束时间：</span>{{endDisplay .Record.EndTime}}</div>
+</div>
+
+<h3>kubeconfig 内容</h3>
+<div class="actions">
+  <button type="button" class="btn ghost" onclick="copyKubeconfig()">复制</button>
+  <span id="copyMsg" class="result-msg"></span>
+</div>
+<pre class="kubeconfig-box" id="kcBox">{{.KubeconfigText}}</pre>
+
+<p><a href="/history" class="back-link">← 返回历史记录</a></p>
+
+<script>
+function copyKubeconfig() {
+  var text = document.getElementById('kcBox').textContent;
+  var msg = document.getElementById('copyMsg');
+
+  // 优先使用 Clipboard API（需要 HTTPS 或 localhost）
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      msg.className = 'result-msg ok';
+      msg.textContent = '已复制';
+    }).catch(function () {
+      // Clipboard API 失败，回退到 execCommand
+      fallbackCopy(text, msg);
+    });
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function fallbackCopy(text, msg) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    var ok = document.execCommand('copy');
+    msg.className = 'result-msg ' + (ok ? 'ok' : 'error');
+    msg.textContent = ok ? '已复制' : '复制失败';
+  } catch (e) {
+    msg.className = 'result-msg error';
+    msg.textContent = '复制失败，请手动选择内容';
+  }
+  document.body.removeChild(ta);
+}
+</script>
+{{template "footer"}}

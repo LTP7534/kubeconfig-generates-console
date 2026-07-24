@@ -1,0 +1,34 @@
+# 控制台配置示例
+# 集群与脚本是同级配置，脚本适配所有集群，生成时用户自行选择脚本。
+clusters:
+  - name: prod-cluster
+    cluster_id: cxziounb
+    kubeconfig: /etc/kubeconfig/prod.kubeconfig
+  - name: test-cluster
+    cluster_id: abcd1234
+    kubeconfig: /etc/kubeconfig/test.kubeconfig
+
+users:
+  - name: admin
+    password: changeme
+
+scripts:
+  - name: default
+    path: ./scripts/gen-kubeconfig.sh
+    vars:
+      - name: EXTRA_VAR
+        value: hello
+
+# renew 可选，配置后历史记录中会出现"更新"按钮，执行续期脚本
+renew:
+  path: ./scripts/renew.sh
+  vars:
+    - name: RENEW_FLAG
+      value: "1"
+
+# delete 可选，删除记录时会执行此清理脚本（在删除文件之前）
+delete:
+  path: ./scripts/cleanup.sh
+  vars:
+    - name: CLEANUP_FLAG
+      value: "1"

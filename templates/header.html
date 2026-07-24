@@ -1,0 +1,20 @@
+{{define "header"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{if .Title}}{{.Title}}{{else}}首页{{end}} - kubeconfig 控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <nav class="topnav">
+    <span class="brand">kubeconfig 控制台</span>
+    <div class="nav-links">
+      <a href="/" class="{{if eq .Active "home"}}active{{end}}">首页</a>
+      <a href="/generate" class="{{if eq .Active "generate"}}active{{end}}">生成 kubeconfig</a>
+      <a href="/history" class="{{if eq .Active "history"}}active{{end}}">历史记录</a>
+      <a href="/logout">退出</a>
+    </div>
+  </nav>
+  <main class="container">
+{{end}}

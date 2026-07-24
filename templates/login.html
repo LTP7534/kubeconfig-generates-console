@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - kubeconfig 控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="login-card" method="POST" action="/login">
+      <h2>kubeconfig 控制台</h2>
+      {{if .Error}}<div class="alert error">{{.Error}}</div>{{end}}
+      <label>用户名
+        <input type="text" name="username" required autofocus>
+      </label>
+      <label>密码
+        <input type="password" name="password" required>
+      </label>
+      <button type="submit" class="btn primary">登录</button>
+    </form>
+  </div>
+</body>
+</html>
